@@ -1,0 +1,6 @@
+com\example\dashboard\Config.class
+com\example\dashboard\Telemetry.class
+com\example\dashboard\ApiController.class
+com\example\dashboard\DashboardApplication.class
+com\example\dashboard\Alert.class
+com\example\dashboard\DashboardState.class

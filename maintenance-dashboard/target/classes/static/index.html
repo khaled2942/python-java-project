@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Equipment Monitor</title>
+  <link rel="stylesheet" href="/styles.css?v=3">
+</head>
+<body data-state="offline">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none">
+            <rect width="32" height="32" rx="9" fill="url(#pgGrad)"/>
+            <path d="M7 16.5h4.2l2.5-6 3.8 11 2.7-6.3 1.8 1.3H25" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <defs>
+              <linearGradient id="pgGrad" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#4F46E5"/>
+                <stop offset="1" stop-color="#06B6D4"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <span class="brand-name">Equipment Monitor</span>
+          <span class="brand-sub">ESP32 Telemetry &amp; Safety</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span class="sse-pill" id="ssePill" title="Server-Sent Events stream status">
+          <span class="dot"></span>
+          <span id="sseText">Connecting</span>
+        </span>
+
+        <div class="status-pill" id="topStatusPill" role="status" aria-live="polite">
+          <span class="pulse-dot"></span>
+          <span id="topStatusText">Offline</span>
+        </div>
+
+        <button class="icon-btn" id="themeToggleBtn" type="button" title="Switch Light / Dark theme" aria-label="Switch theme">
+          <svg class="icon-sun" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="10" cy="10" r="3.5"/>
+            <path d="M10 2.5v1.5M10 16v1.5M2.5 10H4M16 10h1.5M4.7 4.7l1.1 1.1M14.2 14.2l1.1 1.1M15.3 4.7l-1.1 1.1M5.8 14.2l-1.1 1.1"/>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16.5 11.8A6.5 6.5 0 0 1 8.2 3.5a6.5 6.5 0 1 0 8.3 8.3z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Status Hero Card -->
+    <section class="hero-banner" aria-live="polite">
+      <div class="hero-left">
+        <div class="hero-icon-ring" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="hero-kicker">
+            <span id="heroBadge">NO RECENT DATA</span>
+            <span class="hero-sep">&bull;</span>
+            <span id="lastSeenLabel">Waiting for first ESP32 reading</span>
+          </div>
+          <h1 class="hero-title" id="stateTitle">No data from the device</h1>
+          <p class="hero-sub" id="stateSub">Start the ESP32 or run python tools/simulate.py to stream live telemetry.</p>
+        </div>
+      </div>
+
+      <div class="hero-limits">
+        <div class="limit-chip">
+          <span class="mini-label">Max Temp</span>
+          <strong id="heroTempLimit">60.0 &deg;C</strong>
+        </div>
+        <div class="limit-chip">
+          <span class="mini-label">Safe Distance</span>
+          <strong id="heroDistLimit">5.0 – 40.0 cm</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 Balanced KPI Cards -->
+    <section class="kpi-grid">
+      <!-- Temperature -->
+      <article class="card kpi-card">
+        <div class="kpi-head">
+          <div class="kpi-title-wrap">
+            <span class="kpi-icon kpi-icon-temp">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10 3a2 2 0 0 0-2 2v6.3a3.5 3.5 0 1 0 4 0V5a2 2 0 0 0-2-2z"/>
+              </svg>
+            </span>
+            <span class="kpi-label">Temperature</span>
+          </div>
+          <span class="trend-pill neutral" id="tempDelta">--</span>
+        </div>
+        <div class="kpi-body">
+          <div class="kpi-reading">
+            <span class="kpi-value" id="tempValue">--</span>
+            <span class="kpi-unit">&deg;C</span>
+          </div>
+          <svg class="sparkline" id="tempSpark" viewBox="0 0 100 32" preserveAspectRatio="none"></svg>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-labels">
+            <span>Thermal load</span>
+            <span id="tempPctLabel">0% of limit</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="tempBar" style="width: 0%"></div>
+          </div>
+        </div>
+        <div class="kpi-foot">
+          <span>Min <strong id="tempMin">--</strong></span>
+          <span>Avg <strong id="tempAvg">--</strong></span>
+          <span>Max <strong id="tempMaxStat">--</strong></span>
+        </div>
+      </article>
+
+      <!-- Distance -->
+      <article class="card kpi-card">
+        <div class="kpi-head">
+          <div class="kpi-title-wrap">
+            <span class="kpi-icon kpi-icon-dist">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 10h14M6 7l-3 3 3 3M14 7l3 3-3 3"/>
+              </svg>
+            </span>
+            <span class="kpi-label">Distance (vibration)</span>
+          </div>
+          <span class="trend-pill neutral" id="distBadge">Standby</span>
+        </div>
+        <div class="kpi-body">
+          <div class="kpi-reading">
+            <span class="kpi-value" id="distValue">--</span>
+            <span class="kpi-unit">cm</span>
+          </div>
+          <svg class="sparkline" id="distSpark" viewBox="0 0 100 32" preserveAspectRatio="none"></svg>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-labels">
+            <span>Allowed range</span>
+            <span id="distRangeLabel">5.0 – 40.0 cm</span>
+          </div>
+          <div class="envelope-track">
+            <div class="envelope-safe"></div>
+            <div class="envelope-marker" id="distMarker" style="left: 50%"></div>
+          </div>
+        </div>
+        <div class="kpi-foot">
+          <span>Min <strong id="distMinStat">--</strong></span>
+          <span>Avg <strong id="distAvg">--</strong></span>
+          <span>Max <strong id="distMaxStat">--</strong></span>
+        </div>
+      </article>
+
+      <!-- Humidity -->
+      <article class="card kpi-card">
+        <div class="kpi-head">
+          <div class="kpi-title-wrap">
+            <span class="kpi-icon kpi-icon-hum">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10 3.2C7.4 6.6 5 9.6 5 12.2a5 5 0 0 0 10 0c0-2.6-2.4-5.6-5-9z"/>
+              </svg>
+            </span>
+            <span class="kpi-label">Humidity</span>
+          </div>
+          <span class="trend-pill neutral" id="humBadge">--</span>
+        </div>
+        <div class="kpi-body">
+          <div class="kpi-reading">
+            <span class="kpi-value" id="humValue">--</span>
+            <span class="kpi-unit">%</span>
+          </div>
+          <svg class="sparkline" id="humSpark" viewBox="0 0 100 32" preserveAspectRatio="none"></svg>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-labels">
+            <span>Ambient moisture</span>
+            <span id="humPctLabel">--</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill progress-cyan" id="humBar" style="width: 0%"></div>
+          </div>
+        </div>
+        <div class="kpi-foot">
+          <span>Avg <strong id="humAvg">--</strong></span>
+          <span>Samples <strong id="humSamples">0</strong></span>
+        </div>
+      </article>
+    </section>
+
+    <!-- Interactive Telemetry Charts -->
+    <section class="charts-grid">
+      <article class="card">
+        <div class="card-head">
+          <div>
+            <h2>Temperature trend</h2>
+            <p class="card-sub">Live thermal curve with warning (85%) and max cutoff</p>
+          </div>
+          <div class="chart-legend">
+            <span class="legend-item"><i class="swatch swatch-indigo"></i>Temp</span>
+            <span class="legend-item"><i class="swatch swatch-amber"></i>Warn</span>
+            <span class="legend-item"><i class="swatch swatch-red"></i>Max</span>
+          </div>
+        </div>
+        <div class="chart-stage">
+          <svg class="telemetry-svg" id="tempChart" viewBox="0 0 640 230" preserveAspectRatio="none" role="img" aria-label="Temperature over time"></svg>
+          <div class="chart-tooltip" id="tempTooltip" hidden></div>
+          <div class="chart-empty" id="tempEmpty">Waiting for telemetry readings...</div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <div>
+            <h2>Distance trend</h2>
+            <p class="card-sub">Shaded green band marks safe operating envelope</p>
+          </div>
+          <div class="chart-legend">
+            <span class="legend-item"><i class="swatch swatch-cyan"></i>Distance</span>
+            <span class="legend-item"><i class="swatch swatch-green"></i>Safe band</span>
+          </div>
+        </div>
+        <div class="chart-stage">
+          <svg class="telemetry-svg" id="distChart" viewBox="0 0 640 230" preserveAspectRatio="none" role="img" aria-label="Distance over time"></svg>
+          <div class="chart-tooltip" id="distTooltip" hidden></div>
+          <div class="chart-empty" id="distEmpty">Waiting for telemetry readings...</div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Bottom Balanced Grid: Thresholds + Alert History -->
+    <section class="bottom-grid">
+      <article class="card">
+        <div class="card-head">
+          <div>
+            <h2>Alert thresholds</h2>
+            <p class="card-sub">Applied by the ESP32 on its next config poll</p>
+          </div>
+        </div>
+        <form id="cfgForm" class="threshold-form">
+          <div class="field">
+            <label for="tempMax">Max temperature (&deg;C)</label>
+            <div class="input-unit">
+              <input id="tempMax" type="number" step="0.1" min="1" max="250" required>
+              <span>&deg;C</span>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="distanceMin">Min distance (cm)</label>
+              <div class="input-unit">
+                <input id="distanceMin" type="number" step="0.1" min="0" required>
+                <span>cm</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="distanceMax">Max distance (cm)</label>
+              <div class="input-unit">
+                <input id="distanceMax" type="number" step="0.1" min="0.1" required>
+                <span>cm</span>
+              </div>
+            </div>
+          </div>
+          <button class="btn btn-primary" type="submit">Save thresholds</button>
+        </form>
+        <p class="cfg-msg" id="cfgMsg"></p>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <div>
+            <h2>Alert history</h2>
+            <p class="card-sub">Safety shutdown events logged by the equipment</p>
+          </div>
+          <span class="trend-pill neutral" id="alertsBadge">0 alerts</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Reason</th>
+                <th>Temp</th>
+                <th>Distance</th>
+              </tr>
+            </thead>
+            <tbody id="alertsBody"></tbody>
+          </table>
+          <div class="table-empty" id="alertsEmpty">No alerts recorded yet.</div>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script src="/app.js?v=3"></script>
+</body>
+</html>
